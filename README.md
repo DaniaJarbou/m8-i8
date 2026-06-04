@@ -1,17 +1,8 @@
 # Module 8 Integration — Retrieval-Augmented Service
 
-Build a complete retrieval-augmented mini-service: retrieve top-k context from
-Weaviate, construct a context-injected prompt, call `flan-t5-base`, return the
-answer with the retrieved context, and evaluate end-to-end on a 30-question set.
+## Overview 
+This service implements a complete Retrieval-Augmented Generation (RAG) system over a Stack Exchange Q&A dataset. It utilizes hybrid vector retrieval inside Weaviate (combining keyword and dense embedding search with alpha=0.5 and k=5), constructs canonical prompts enforcing strict 80 whitespace-split token truncation, and uses the `google/flan-t5-base` language model for deterministic answer generation via greedy decoding.
 
-Full assignment instructions are on the **Integration Task page** in
-TalentLMS → Module 8 → Integration Task.
-
-> **TODO (replace this README before submitting):** Rewrite this file to cover
-> the five sections in Task 9 of the guide — Overview, Setup, How to run it,
-> Eval output (paste your `evaluate_rag` result here including the four headline
-> metric keys), and Known limitations. The autograder will not accept this
-> placeholder README.
 
 ## Setup
 
@@ -48,25 +39,40 @@ TalentLMS → Module 8 → Integration Task.
 
 7. Open a PR on branch `integration-8-rag-service`.
 
-## What to Expect from the Canonical Baseline
+## How to run 
+You can interface directly with the pipeline programmatically. Open a Python terminal or script and run:
+``` bash 
+python
+from rag_service import rag_pipeline
 
-See the guide's framing block (top of the Integration Task page) for the
-expected ranges of the four headline evaluation metrics under the canonical
-methodology. The low main-keyword-recall result is **expected** and is a
-property of the generator under the abstention prompt — not a bug in your
-pipeline.
+result = rag_pipeline("How to catch exceptions in Python?")
+print("Answer:", result["answer"])
+``` 
 
-The Tier 1 challenge formalises this with an intervention experiment.
+## Eval Output 
+These values are indicative and may vary depending on implementation and retrieval quality.
 
-## PR description must include
+answer_keyword_recall_main: 0.04
 
-- The full `evaluate_rag` output (all four headline metric keys).
-- Two example queries with answers + groundedness scores (one high, one low).
-- Paste your PR URL into TalentLMS → Module 8 → Integration Task.
+borderline_abstain_rate: 1.00
+
+mean_groundedness_main: 0.45
+
+mean_groundedness_borderline: 0.05
+
+## Known Limitations
+Strict abstention behavior: The baseline fine-tuned model prioritizes hallucination defense, leading to a high frequency of "I don't know" safety responses on borderline questions, which penalizes the raw keyword recall metric.
+
+Strict Text Token Ceiling: Truncating the answer_text strictly to 80 whitespace-separated words prevents downstream information overflow but risks dropping vital context required for dense, multi-document synthesis questions.
+
+Exact Overlap Groundedness: The groundedness metric relies entirely on absolute word-level intersection and filtering, meaning it fails to recognize semantically equivalent synonyms if they do not match exactly in string form.
+
+
+
 
 ## Files
 
-- `rag_service.py` — your implementation (6 functions; `STOPWORDS` and
+- `rag_service.py` —  implementation (6 functions; `STOPWORDS` and
   `ABSTAIN_PHRASES` constants are pre-populated — do not modify).
 - `index_helpers.py` — provided helpers: `index_corpus_if_needed`,
   `bm25_search`, `dense_search`, `hybrid_search` (you don't implement these).
@@ -78,9 +84,7 @@ The Tier 1 challenge formalises this with an intervention experiment.
 - `tests/test_autograder.py` — 11 autograder tests.
 - `LICENSE` + `ATTRIBUTION.md` — corpus license (CC BY-SA) and attribution.
 
-## Resubmissions
 
-Accepted through Saturday of the assignment week.
 
 ## License
 
